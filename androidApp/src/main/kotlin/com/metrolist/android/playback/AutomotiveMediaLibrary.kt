@@ -85,6 +85,7 @@ internal object AutomotiveMediaIds {
     const val YOUTUBE_PLAYLISTS = "auto:youtube-playlists"
     const val PODCASTS = "auto:podcasts"
     const val PINNED_PLAYLISTS = "auto:pinned-playlists"
+    const val QUEUE = "auto:queue"
 
     private const val SHUFFLE_SUFFIX = "/__shuffle__"
 
@@ -530,6 +531,12 @@ internal class AutomotiveMediaLibrary(
             )
         return pinnedItems + spotify +
             listOf(
+                folder(AutomotiveMediaIds.QUEUE, "Queue", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+                folder(
+                    AutomotiveMediaIds.YOUTUBE_PLAYLISTS,
+                    context.getString(R.string.youtube_playlists),
+                    MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
+                ),
                 folder(AutomotiveMediaIds.HOME, context.getString(R.string.home)),
                 folder(AutomotiveMediaIds.HISTORY, context.getString(R.string.history)),
                 folder(AutomotiveMediaIds.LIKED, context.getString(R.string.liked_songs)),
@@ -541,11 +548,6 @@ internal class AutomotiveMediaLibrary(
                 folder(AutomotiveMediaIds.ALBUMS, context.getString(R.string.albums), MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS),
                 folder(AutomotiveMediaIds.ARTISTS, context.getString(R.string.artists), MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
                 folder(AutomotiveMediaIds.PLAYLISTS, context.getString(R.string.playlists), MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS),
-                folder(
-                    AutomotiveMediaIds.YOUTUBE_PLAYLISTS,
-                    context.getString(R.string.youtube_playlists),
-                    MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
-                ),
                 folder(AutomotiveMediaIds.PODCASTS, context.getString(R.string.podcasts)),
             )
     }
