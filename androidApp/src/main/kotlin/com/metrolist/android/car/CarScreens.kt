@@ -276,11 +276,12 @@ internal class CarBrowseScreen(
         items: List<MediaItem>,
         more: Boolean,
     ): List<Section<*>> {
-        val (browsable, playable) = items.partition { it.mediaMetadata.isBrowsable == true }
-        val rows = playable.map(::row) + listOfNotNull(if (more) moreRow() else null)
+        // Album art tiles make the library easier to scan and provide generous touch targets.
+        val content = items.map(::gridItem)
+        val rows = listOfNotNull(if (more) moreRow() else null)
         return buildList {
-            if (browsable.isNotEmpty()) add(GridSection.Builder().setItems(browsable.map(::gridItem)).build())
-            if (rows.isNotEmpty() || browsable.isEmpty()) {
+            if (content.isNotEmpty()) add(GridSection.Builder().setItems(content).build())
+            if (rows.isNotEmpty() || content.isEmpty()) {
                 add(
                     RowSection
                         .Builder()
@@ -313,7 +314,7 @@ internal class CarBrowseScreen(
                 .Builder()
                 .setTitle(title(item))
                 .setOnClickListener { open(item) }
-        metadata.subtitle?.takeIf { it.isNotBlank() }?.let(builder::setText)
+        (metadata.subtitle ?: metadata.artist)?.takeIf { it.isNotBlank() }?.let(builder::setText)
         // Grid items must have an image, and some folders such as History have no artwork.
         builder.setImage(artwork(item) ?: CarIcon.APP_ICON)
         return builder.build()
