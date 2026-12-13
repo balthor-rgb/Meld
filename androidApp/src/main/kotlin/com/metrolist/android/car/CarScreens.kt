@@ -346,19 +346,23 @@ internal class CarNowPlayingScreen(
     private var failed = false
 
     init {
-        if (!media.tokenRegistered.value) {
-            lifecycleScope.launch {
-                try {
-                    media.connect()
-                    media.tokenRegistered.first { it }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    Timber.w(error, "Car templates could not connect to playback")
-                    failed = true
-                }
-                invalidate()
+        if (!media.tokenRegistered.value) connectForPlayback()
+    }
+
+    private fun connectForPlayback() {
+        lifecycleScope.launch {
+            failed = false
+            invalidate()
+            try {
+                media.connect()
+                media.tokenRegistered.first { it }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Timber.w(error, "Car templates could not connect to playback")
+                failed = true
             }
+            invalidate()
         }
     }
 
@@ -373,7 +377,19 @@ internal class CarNowPlayingScreen(
             return SectionedItemTemplate
                 .Builder()
                 .setHeader(header)
-                .addSection(RowSection.Builder().setNoItemsMessage(carContext.getString(R.string.error_unknown)).build())
+                .addSection(
+                    RowSection
+                        .Builder()
+                        .setTitle(carContext.getString(R.string.error_unknown))
+                        .addItem(
+                            Row
+                                .Builder()
+                                .setTitle(carContext.getString(R.string.retry))
+                                .setOnClickListener { connectForPlayback() }
+                                .build(),
+                        )
+                        .build(),
+                )
                 .build()
         }
         if (!media.tokenRegistered.value) {
