@@ -54,7 +54,7 @@ private const val MAX_SCREEN_DEPTH = 4
 private const val CONNECT_TIMEOUT_MS = 15_000L
 
 // Root folders whose first page is also shown as a grid on the car home screen.
-private val INLINE_ROOT_FOLDERS = listOf(AutomotiveMediaIds.PINNED_PLAYLISTS, AutomotiveMediaIds.HOME)
+private val INLINE_ROOT_FOLDERS = listOf(AutomotiveMediaIds.PINNED_PLAYLISTS, AutomotiveMediaIds.LIKED, AutomotiveMediaIds.HOME)
 
 internal fun ScreenManager.pushWithinLimit(screen: Screen) {
     if (stackSize >= MAX_SCREEN_DEPTH) pop()
@@ -118,13 +118,19 @@ internal class CarMediaConnection(
         browser()
     }
 
+    private fun resetBrowser() {
+        browser?.let(MediaBrowser::releaseFuture)
+        browser = null
+    }
+
     suspend fun children(
         parentId: String,
         page: Int,
         pageSize: Int,
     ): List<MediaItem> {
-        val browser = browser()
-        val params =
+        try {
+            val browser = browser()
+            val params =
             if (parentId == AutomotiveMediaIds.ROOT) {
                 // Templates show every root folder, unlike the media browser's four tabs.
                 LibraryParams
@@ -135,16 +141,29 @@ internal class CarMediaConnection(
             } else {
                 null
             }
-        val result = browser.getChildren(parentId, page, pageSize, params).await()
-        check(result.resultCode == LibraryResult.RESULT_SUCCESS) { "Children of $parentId failed: ${result.resultCode}" }
-        return result.value.orEmpty()
+            val result = browser.getChildren(parentId, page, pageSize, params).await()
+            check(result.resultCode == LibraryResult.RESULT_SUCCESS) { "Children of $parentId failed: ${result.resultCode}" }
+            result.value.orEmpty()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            resetBrowser()
+            throw error
+        }
     }
 
     suspend fun play(item: MediaItem) {
-        val browser = browser()
-        browser.setMediaItem(item)
-        browser.prepare()
-        browser.play()
+        try {
+            val browser = browser()
+            browser.setMediaItem(item)
+            browser.prepare()
+            browser.play()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            resetBrowser()
+            throw error
+        }
     }
 }
 
