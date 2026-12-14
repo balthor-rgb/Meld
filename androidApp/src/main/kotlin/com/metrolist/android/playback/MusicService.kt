@@ -939,6 +939,18 @@ class MusicService :
 
     private fun observeAndroidAutoConnection() {
         serviceScope.launch {
+            player.queueState
+                .map { state -> state.entries.map { it.key to it.song.id } }
+                .distinctUntilChanged()
+                .collect { entries ->
+                    mediaSession?.let { session ->
+                        session.getSubscribedControllers(AutomotiveMediaIds.QUEUE).forEach { browser ->
+                            session.notifyChildrenChanged(browser, AutomotiveMediaIds.QUEUE, entries.size, null)
+                        }
+                    }
+                }
+        }
+        serviceScope.launch {
             val disconnectState = AndroidAutoDisconnectState()
             androidAutoConnectionTypes(this@MusicService).collect { type ->
                 if (disconnectState.onConnectionTypeChanged(
@@ -3847,13 +3859,17 @@ class MusicService :
                 }
                 try {
                     val items =
-                        automotiveLibrary.children(
-                            parentId = parentId,
-                            page = page,
-                            pageSize = pageSize,
-                            rootBrowsableOnly = automotiveRootBrowsableOnly[browser] ?: true,
-                            rootChildLimit = automotiveRootChildrenLimit[browser] ?: 4,
-                        )
+                        if (parentId == AutomotiveMediaIds.QUEUE) {
+                            AutomotivePaging.page(player.queueState.value.entries.map(::automotiveQueueItem), page, pageSize)
+                        } else {
+                            automotiveLibrary.children(
+                                parentId = parentId,
+                                page = page,
+                                pageSize = pageSize,
+                                rootBrowsableOnly = automotiveRootBrowsableOnly[browser] ?: true,
+                                rootChildLimit = automotiveRootChildrenLimit[browser] ?: 4,
+                            )
+                        }
                     Timber.tag(TAG).d(
                         "Automotive library children loaded root=%s page=%d count=%d",
                         parentId == AutomotiveMediaIds.ROOT,
@@ -3877,7 +3893,14 @@ class MusicService :
             serviceScope.future {
                 (application as App).startup.await()
                 try {
-                    automotiveLibrary.item(mediaId)?.let { LibraryResult.ofItem(it, null) }
+                    val queued = AutomotiveMediaIds.queueSong(mediaId)
+                    val queueItem =
+                        queued?.let { selected ->
+                            player.queueState.value.entries.firstOrNull {
+                                it.key == selected.entryKey && it.song.id == selected.songId
+                            }?.let(::automotiveQueueItem)
+                        }
+                    (queueItem ?: automotiveLibrary.item(mediaId))?.let { LibraryResult.ofItem(it, null) }
                         ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 } catch (error: CancellationException) {
                     throw error
