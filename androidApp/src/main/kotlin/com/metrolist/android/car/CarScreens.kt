@@ -128,7 +128,7 @@ internal class CarMediaConnection(
         page: Int,
         pageSize: Int,
     ): List<MediaItem> {
-        try {
+        return try {
             val browser = browser()
             val params =
             if (parentId == AutomotiveMediaIds.ROOT) {
